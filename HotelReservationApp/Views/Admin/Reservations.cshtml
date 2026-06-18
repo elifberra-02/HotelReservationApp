@@ -1,0 +1,87 @@
+@model List<HotelReservationApp.Models.Reservation>
+@{
+    ViewData["Title"] = "Reservation Management";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<h2 class="fw-bold mb-4"><i class="bi bi-calendar-check me-2 text-accent"></i>Reservation Management</h2>
+
+<!-- Status Filter -->
+<div class="mb-4">
+    <a asp-action="Reservations" class="btn @(ViewBag.CurrentStatus == null ? "btn-gradient" : "btn-outline-custom") rounded-pill px-3 me-1">All</a>
+    <a asp-action="Reservations" asp-route-status="Confirmed" class="btn @(ViewBag.CurrentStatus == "Confirmed" ? "btn-gradient" : "btn-outline-custom") rounded-pill px-3 me-1">Confirmed</a>
+    <a asp-action="Reservations" asp-route-status="Completed" class="btn @(ViewBag.CurrentStatus == "Completed" ? "btn-gradient" : "btn-outline-custom") rounded-pill px-3 me-1">Completed</a>
+    <a asp-action="Reservations" asp-route-status="Cancelled" class="btn @(ViewBag.CurrentStatus == "Cancelled" ? "btn-gradient" : "btn-outline-custom") rounded-pill px-3">Cancelled</a>
+</div>
+
+<div class="glass-card p-4">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-4">
+            <i class="bi bi-calendar-x display-4 text-muted"></i>
+            <p class="text-muted mt-2">No reservations to show.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-modern mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>User</th>
+                        <th>Hotel</th>
+                        <th>Check-in</th>
+                        <th>Check-out</th>
+                        <th>Guests</th>
+                        <th>Amount</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var res in Model)
+                    {
+                        var sc = res.Status switch { "Confirmed" => "badge-confirmed", "Completed" => "badge-confirmed", "Cancelled" => "badge-cancelled", _ => "badge-pending" };
+                        <tr>
+                            <td>@res.Id</td>
+                            <td>
+                                <strong>@res.User?.FullName</strong><br/>
+                                <small class="text-muted">@res.User?.Email</small>
+                            </td>
+                            <td class="fw-bold">@res.Hotel?.HotelName</td>
+                            <td>@res.CheckInDate.ToString("dd/MM/yyyy")</td>
+                            <td>@res.CheckOutDate.ToString("dd/MM/yyyy")</td>
+                            <td>@res.GuestCount</td>
+                            <td class="fw-bold text-accent">€@res.TotalPrice.ToString("N0")</td>
+                            <td>
+                                @if (res.PaymentStatus == "Paid") { <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Paid</span> }
+                                else { <span class="badge bg-warning text-dark">Unpaid</span> }
+                            </td>
+                            <td><span class="badge-status @sc">@res.Status</span></td>
+                            <td>
+                                <form asp-action="UpdateReservationStatus" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@res.Id" />
+                                    <select name="status" class="form-select form-select-sm d-inline w-auto bg-dark text-light border-secondary" onchange="this.form.submit()">
+                                        <option value="Confirmed" selected="@(res.Status == "Confirmed")">Confirm</option>
+                                        <option value="Completed" selected="@(res.Status == "Completed")">Complete</option>
+                                        <option value="Cancelled" selected="@(res.Status == "Cancelled")">Cancel</option>
+                                    </select>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

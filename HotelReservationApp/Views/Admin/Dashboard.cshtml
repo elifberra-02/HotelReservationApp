@@ -1,0 +1,113 @@
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var recentReservations = ViewBag.RecentReservations as List<HotelReservationApp.Models.Reservation> ?? new List<HotelReservationApp.Models.Reservation>();
+}
+
+<h2 class="fw-bold mb-4"><i class="bi bi-speedometer2 me-2 text-accent"></i>Dashboard</h2>
+
+<!-- Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#1a2332,#2d3a4a);">
+            <div class="stat-label">Total Hotels</div>
+            <div class="stat-value">@ViewBag.TotalHotels</div>
+            <i class="bi bi-building" style="position:absolute;bottom:10px;right:15px;font-size:2rem;opacity:0.15;"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#c9a96e,#b8943d);">
+            <div class="stat-label">Reservations</div>
+            <div class="stat-value">@ViewBag.TotalReservations</div>
+            <i class="bi bi-calendar-check" style="position:absolute;bottom:10px;right:15px;font-size:2rem;opacity:0.15;"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#10b981,#059669);">
+            <div class="stat-label">Users</div>
+            <div class="stat-value">@ViewBag.TotalUsers</div>
+            <i class="bi bi-people" style="position:absolute;bottom:10px;right:15px;font-size:2rem;opacity:0.15;"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#3b82f6,#2563eb);">
+            <div class="stat-label">Total Revenue</div>
+            <div class="stat-value" style="font-size:1.5rem;">€@(((decimal)(ViewBag.TotalRevenue ?? 0m)).ToString("N0"))</div>
+            <i class="bi bi-currency-euro" style="position:absolute;bottom:10px;right:15px;font-size:2rem;opacity:0.15;"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="glass-card p-4">
+            <h6 class="fw-bold mb-3">Reservations by City</h6>
+            <canvas id="cityChart" height="200"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="glass-card p-4">
+            <h6 class="fw-bold mb-3">Reservation Statuses</h6>
+            <canvas id="statusChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Reservations -->
+<div class="glass-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Recent Reservations</h6>
+        <a asp-action="Reservations" class="btn btn-sm btn-outline-custom rounded-pill px-3">View All</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-modern mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>User</th>
+                    <th>Hotel</th>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var res in recentReservations)
+                {
+                    var sc = res.Status switch { "Confirmed" => "badge-confirmed", "Onaylandı" => "badge-confirmed", "Cancelled" => "badge-cancelled", "İptal Edildi" => "badge-cancelled", _ => "badge-pending" };
+                    <tr>
+                        <td>@res.Id</td>
+                        <td>@res.User?.Username</td>
+                        <td>@res.Hotel?.HotelName</td>
+                        <td>@res.CheckInDate.ToString("dd/MM") - @res.CheckOutDate.ToString("dd/MM")</td>
+                        <td class="fw-bold">€@res.TotalPrice.ToString("N0")</td>
+                        <td><span class="badge-status @sc">@(res.Status == "Onaylandı" ? "Confirmed" : res.Status == "İptal Edildi" ? "Cancelled" : "Pending")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        new Chart(document.getElementById('cityChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.CityLabels ?? new string[]{})),
+                datasets: [{ label: 'Reservations', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.CityCounts ?? new int[]{})), backgroundColor: ['#c9a96e','#1a2332','#10b981','#3b82f6','#f59e0b'], borderRadius: 8, borderSkipped: false }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+        new Chart(document.getElementById('statusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.StatusLabels ?? new string[]{})),
+                datasets: [{ data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.StatusCounts ?? new int[]{})), backgroundColor: ['#f59e0b','#10b981','#ef4444'], borderWidth: 0 }]
+            },
+            options: { responsive: true, cutout: '65%' }
+        });
+    </script>
+}

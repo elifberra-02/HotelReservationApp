@@ -1,0 +1,73 @@
+@model List<HotelReservationApp.Models.Reservation>
+@{
+    ViewData["Title"] = "My Reservations";
+}
+
+<div class="py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">My Reservations</h2>
+            <p class="text-muted mb-0">Past and active reservations</p>
+        </div>
+        <a asp-controller="Hotel" asp-action="Index" class="btn btn-gradient rounded-pill px-4">
+            <i class="bi bi-plus me-2"></i>New Reservation
+        </a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="glass-card p-5 text-center">
+            <i class="bi bi-calendar-x display-1 text-muted"></i>
+            <h4 class="mt-3">No reservations yet</h4>
+            <p class="text-muted">You can find a hotel and book now.</p>
+            <a asp-controller="Hotel" asp-action="Index" class="btn btn-gradient rounded-pill px-4 mt-2">Explore Hotels</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var res in Model)
+            {
+                var statusClass = res.Status switch {
+                    "Confirmed" => "badge-confirmed",
+                    "Onaylandı" => "badge-confirmed",
+                    "Cancelled" => "badge-cancelled",
+                    "İptal Edildi" => "badge-cancelled",
+                    _ => "badge-pending"
+                };
+                int days = (res.CheckOutDate - res.CheckInDate).Days;
+                <div class="col-md-6 col-lg-4 animate-fade-in">
+                    <div class="glass-card p-0 overflow-hidden h-100">
+                        <img src="@res.Hotel?.ImageUrl" style="width:100%;height:160px;object-fit:cover;" alt="@res.Hotel?.HotelName" />
+                        <div class="p-3">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="fw-bold mb-0">@res.Hotel?.HotelName</h6>
+                                <span class="badge-status @statusClass">@res.Status</span>
+                            </div>
+                            <p class="text-muted small mb-2"><i class="bi bi-geo-alt me-1"></i>@res.Hotel?.City</p>
+                            <div class="row text-center small mb-2">
+                                <div class="col-4">
+                                    <span class="text-muted d-block">Check-in</span>
+                                    <strong>@res.CheckInDate.ToString("dd/MM")</strong>
+                                </div>
+                                <div class="col-4">
+                                    <span class="text-muted d-block">Check-out</span>
+                                    <strong>@res.CheckOutDate.ToString("dd/MM")</strong>
+                                </div>
+                                <div class="col-4">
+                                    <span class="text-muted d-block">Nights</span>
+                                    <strong>@days</strong>
+                                </div>
+                            </div>
+                            <hr class="my-2" />
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">@res.GuestCount Person(s)</small>
+                                <strong class="text-accent">€@res.TotalPrice.ToString("N0")</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

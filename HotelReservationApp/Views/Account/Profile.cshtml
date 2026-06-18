@@ -1,0 +1,71 @@
+@model HotelReservationApp.Models.ViewModels.ProfileViewModel
+
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="glass-card p-5 mt-5">
+            <h2 class="text-center fw-bold text-gradient mb-4">My Profile</h2>
+            
+            <div class="text-center mb-4">
+                @if (!string.IsNullOrEmpty(Model.ProfilePictureUrl))
+                {
+                    <img src="@Model.ProfilePictureUrl" alt="Profile Picture" class="rounded-circle shadow" style="width: 150px; height: 150px; object-fit: cover; border: 4px solid var(--accent-color);" />
+                }
+                else
+                {
+                    <i class="bi bi-person-circle text-secondary" style="font-size: 8rem;"></i>
+                }
+            </div>
+
+            <form asp-action="Profile" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Username" class="form-label text-dark fw-bold">Username</label>
+                        <input asp-for="Username" class="form-control glass-input" readonly />
+                        <span asp-validation-for="Username" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Email" class="form-label text-dark fw-bold">Email</label>
+                        <input asp-for="Email" class="form-control glass-input" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="PhoneNumber" class="form-label text-dark fw-bold">Phone Number</label>
+                        <input asp-for="PhoneNumber" class="form-control glass-input" placeholder="+1 234 567 8900" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ProfilePictureUrl" class="form-label text-dark fw-bold">Profile Picture URL</label>
+                        <input asp-for="ProfilePictureUrl" class="form-control glass-input" placeholder="https://example.com/avatar.jpg" />
+                        <span asp-validation-for="ProfilePictureUrl" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Address" class="form-label text-dark fw-bold">Address</label>
+                    <textarea asp-for="Address" class="form-control glass-input" rows="3" placeholder="Enter your full address"></textarea>
+                    <span asp-validation-for="Address" class="text-danger"></span>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-gradient rounded-pill py-2">Update Profile</button>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-custom rounded-pill py-2">Back to Home</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,66 @@
+@model HotelReservationApp.Models.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Register";
+    Layout = "_Layout";
+}
+
+<div class="row justify-content-center py-5">
+    <div class="col-md-5">
+        <div class="glass-card auth-card">
+            <div class="text-center mb-4">
+                <div style="width:70px;height:70px;background:var(--accent-gradient);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-bottom:1rem;">
+                    <i class="bi bi-person-plus-fill fs-2" style="color:var(--primary);"></i>
+                </div>
+                <h3 class="fw-bold">Register</h3>
+                <p class="text-muted">Create a new account</p>
+            </div>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert glass-alert alert-danger small"><i class="bi bi-exclamation-circle me-2"></i>@ViewBag.Error</div>
+            }
+
+            <form asp-action="Register" method="post">
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label small fw-bold">Full Name</label>
+                    <input asp-for="FullName" class="form-control glass-input" placeholder="John Doe" autofocus />
+                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Username" class="form-label small fw-bold">Username</label>
+                    <input asp-for="Username" class="form-control glass-input" placeholder="Choose a username" />
+                    <span asp-validation-for="Username" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label small fw-bold">Email</label>
+                    <input asp-for="Email" class="form-control glass-input" placeholder="email@example.com" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="PhoneNumber" class="form-label small fw-bold">Phone Number</label>
+                    <input asp-for="PhoneNumber" class="form-control glass-input" placeholder="+90 555 000 0000" />
+                    <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Address" class="form-label small fw-bold">Address</label>
+                    <textarea asp-for="Address" class="form-control glass-input" rows="2" placeholder="Full address"></textarea>
+                    <span asp-validation-for="Address" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label small fw-bold">Password</label>
+                    <input asp-for="Password" class="form-control glass-input" placeholder="At least 6 characters" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="ConfirmPassword" class="form-label small fw-bold">Confirm Password</label>
+                    <input asp-for="ConfirmPassword" class="form-control glass-input" placeholder="Enter your password again" />
+                    <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-gradient rounded-pill w-100 py-2 fw-bold mb-3">Register</button>
+                <p class="text-center text-muted small">Already have an account? <a asp-action="Login" class="text-accent fw-bold">Login</a></p>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

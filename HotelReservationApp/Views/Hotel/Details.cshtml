@@ -1,0 +1,146 @@
+@model HotelReservationApp.Models.ViewModels.BookingViewModel
+@{
+    ViewData["Title"] = Model.Hotel.HotelName;
+    var amenities = Model.Hotel.Amenities?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
+    var reviews = Model.Hotel.Reviews?.ToList() ?? new List<HotelReservationApp.Models.Review>();
+    var avgRating = reviews.Any() ? reviews.Average(r => r.Rating) : Model.Hotel.Rating;
+}
+
+<!-- Hotel Hero Image -->
+<div class="detail-hero mb-4" style="margin-top:-76px;">
+    <img src="@Model.Hotel.ImageUrl" alt="@Model.Hotel.HotelName" />
+    <div class="detail-hero-overlay">
+        <span class="badge bg-warning text-dark rounded-pill px-3 py-2 mb-2">@Model.Hotel.RoomType</span>
+        <h1 class="fw-bold mb-1">@Model.Hotel.HotelName</h1>
+        <p class="mb-0"><i class="bi bi-geo-alt me-1"></i>@Model.Hotel.Address, @Model.Hotel.City</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="row g-4">
+        <!-- Hotel Info -->
+        <div class="col-lg-8">
+            <div class="glass-card p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h3 class="fw-bold mb-1">About Hotel</h3>
+                        <div class="stars">
+                            @for (int i = 0; i < 5; i++)
+                            {
+                                <i class="bi @(i < (int)avgRating ? "bi-star-fill" : "bi-star")"></i>
+                            }
+                            <span class="ms-2 text-muted">@avgRating.ToString("F1") (@reviews.Count reviews)</span>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fs-3 fw-bold text-accent">€@Model.Hotel.DailyPrice.ToString("N0")</div>
+                        <small class="text-muted">/ night</small>
+                    </div>
+                </div>
+                <p class="text-muted">@Model.Hotel.Description</p>
+            </div>
+
+            <!-- Amenities -->
+            <div class="glass-card p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-check2-square me-2 text-accent"></i>Hotel Amenities</h5>
+                <div>
+                    @foreach (var amenity in amenities)
+                    {
+                        <span class="amenity-tag"><i class="bi bi-check2 me-1"></i>@amenity.Trim()</span>
+                    }
+                </div>
+            </div>
+
+            <!-- Reviews -->
+            <div class="glass-card p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-chat-dots me-2 text-accent"></i>Reviews (@reviews.Count)</h5>
+                @if (reviews.Any())
+                {
+                    @foreach (var review in reviews.OrderByDescending(r => r.CreatedAt))
+                    {
+                        <div class="review-card">
+                            <div class="d-flex justify-content-between mb-2">
+                                <strong><i class="bi bi-person-circle me-1"></i>@review.User?.Username</strong>
+                                <small class="text-muted">@review.CreatedAt.ToString("dd MMM yyyy")</small>
+                            </div>
+                            <div class="stars mb-2">
+                                @for (int i = 0; i < review.Rating; i++) { <i class="bi bi-star-fill"></i> }
+                            </div>
+                            <p class="mb-0 text-muted">@review.Comment</p>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">No reviews yet.</p>
+                }
+
+                @if (User.Identity.IsAuthenticated)
+                {
+                    <hr />
+                    <h6 class="fw-bold mb-3">Write a Review</h6>
+                    <form asp-controller="Hotel" asp-action="AddReview" method="post">
+                        <input type="hidden" name="hotelId" value="@Model.HotelId" />
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Rating</label>
+                            <select name="rating" class="form-select glass-input" style="max-width:150px;" required>
+                                <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+                                <option value="4">⭐⭐⭐⭐ (4)</option>
+                                <option value="3">⭐⭐⭐ (3)</option>
+                                <option value="2">⭐⭐ (2)</option>
+                                <option value="1">⭐ (1)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Your Comment</label>
+                            <textarea name="comment" class="form-control glass-input" rows="3" required placeholder="Share your experience..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-gradient rounded-pill px-4">Submit</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <!-- Booking Sidebar -->
+        <div class="col-lg-4">
+            <div class="glass-card p-4" style="position:sticky;top:100px;">
+                <h5 class="fw-bold mb-3 text-center"><i class="bi bi-calendar-plus me-2"></i>Book Now</h5>
+                <form asp-controller="Hotel" asp-action="Checkout" method="post">
+                    <input type="hidden" asp-for="HotelId" />
+                    <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+                    <div class="mb-3">
+                        <label asp-for="CheckInDate" class="form-label small fw-bold"></label>
+                        <input asp-for="CheckInDate" type="date" class="form-control glass-input" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="CheckInDate" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="CheckOutDate" class="form-label small fw-bold"></label>
+                        <input asp-for="CheckOutDate" type="date" class="form-control glass-input" min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="CheckOutDate" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="GuestCount" class="form-label small fw-bold"></label>
+                        <select asp-for="GuestCount" class="form-select glass-input">
+                            @for (int i = 1; i <= 10; i++)
+                            {
+                                <option value="@i">@i Person(s)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="bg-light rounded p-3 mb-3 text-center">
+                        <small class="text-muted d-block">Daily Price</small>
+                        <span class="fs-4 fw-bold text-accent">€@Model.Hotel.DailyPrice.ToString("N0")</span>
+                    </div>
+                    <button type="submit" class="btn btn-gradient rounded-pill w-100 py-2 fw-bold">
+                        <i class="bi bi-check2-circle me-2"></i>Book Now
+                    </button>
+                </form>
+                <p class="text-center text-muted small mt-3 mb-0">Free cancellation • Instant confirmation</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

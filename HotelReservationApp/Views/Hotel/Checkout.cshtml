@@ -1,0 +1,151 @@
+@model HotelReservationApp.Models.ViewModels.BookingViewModel
+@{
+    ViewData["Title"] = "Booking Confirmation";
+    int days = (Model.CheckOutDate - Model.CheckInDate).Days;
+    if (days <= 0) days = 1;
+    decimal total = days * Model.Hotel.DailyPrice;
+}
+
+<div class="py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="glass-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <i class="bi bi-credit-card-2-front display-4 text-accent"></i>
+                    <h3 class="fw-bold mt-2">Booking Summary</h3>
+                    <p class="text-muted">Review your details and complete the payment</p>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-md-4">
+                        <img src="@Model.Hotel.ImageUrl" class="rounded" style="width:100%;height:180px;object-fit:cover;" alt="@Model.Hotel.HotelName" />
+                    </div>
+                    <div class="col-md-8">
+                        <h5 class="fw-bold">@Model.Hotel.HotelName</h5>
+                        <p class="text-muted mb-2"><i class="bi bi-geo-alt me-1"></i>@Model.Hotel.City</p>
+                        <div class="row text-center mt-3">
+                            <div class="col-4">
+                                <small class="text-muted d-block">Check-in</small>
+                                <strong>@Model.CheckInDate.ToString("dd MMM yyyy")</strong>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted d-block">Check-out</small>
+                                <strong>@Model.CheckOutDate.ToString("dd MMM yyyy")</strong>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted d-block">Guests</small>
+                                <strong>@Model.GuestCount Person(s)</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr />
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Daily Price</span>
+                    <span>€@Model.Hotel.DailyPrice.ToString("N0")</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Duration</span>
+                    <span>@days night(s)</span>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between mb-4">
+                    <span class="fs-5 fw-bold">Total</span>
+                    <span class="fs-4 fw-bold text-accent">€@total.ToString("N0")</span>
+                </div>
+
+                <form id="paymentForm" asp-controller="Hotel" asp-action="ProcessPayment" method="post">
+                    <input type="hidden" asp-for="HotelId" />
+                    <input type="hidden" asp-for="CheckInDate" />
+                    <input type="hidden" asp-for="CheckOutDate" />
+                    <input type="hidden" asp-for="GuestCount" />
+
+                    <h6 class="fw-bold mb-3"><i class="bi bi-credit-card me-2"></i>Card Details</h6>
+                    
+                    <div id="paymentErrors" class="alert alert-danger d-none small"></div>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-12">
+                            <input type="text" id="cardName" class="form-control glass-input" placeholder="Name on Card" required />
+                        </div>
+                        <div class="col-12">
+                            <input type="text" id="cardNumber" class="form-control glass-input" placeholder="Card Number (12 digits)" maxlength="12" required />
+                        </div>
+                        <div class="col-6">
+                            <input type="text" id="expiryDate" class="form-control glass-input" placeholder="MM/YY" maxlength="5" required />
+                        </div>
+                        <div class="col-6">
+                            <input type="text" id="cvv" class="form-control glass-input" placeholder="CVV (3 digits)" maxlength="3" required />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-gradient rounded-pill w-100 py-3 fw-bold">
+                        <i class="bi bi-lock me-2"></i>Complete Payment €@total.ToString("N0")
+                    </button>
+                </form>
+
+                <p class="text-center text-muted small mt-3"><i class="bi bi-shield-lock me-1"></i>Your payment is secured with SSL. Card details are not saved.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('paymentForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const errorDiv = document.getElementById('paymentErrors');
+            errorDiv.innerHTML = '';
+            errorDiv.classList.add('d-none');
+            
+            const cardNumber = document.getElementById('cardNumber').value.trim();
+            const cvv = document.getElementById('cvv').value.trim();
+            const expiry = document.getElementById('expiryDate').value.trim();
+            
+            let errors = [];
+            
+            // 1. Card Number Validation
+            if (!/^\d+$/.test(cardNumber)) {
+                errors.push("Card number must contain only numbers.");
+            } else if (cardNumber.length !== 12) {
+                errors.push("Card number must be exactly 12 digits.");
+            }
+            
+            // 2. CVV Validation
+            if (!/^\d{3}$/.test(cvv)) {
+                errors.push("CVV must be exactly 3 digits.");
+            }
+            
+            // 3. Expiry Validation
+            if (!/^\d{2}\/\d{2}$/.test(expiry)) {
+                errors.push("Expiry date must be in MM/YY format.");
+            } else {
+                const parts = expiry.split('/');
+                const month = parseInt(parts[0], 10);
+                const year = parseInt("20" + parts[1], 10);
+                
+                if (month < 1 || month > 12) {
+                    errors.push("Invalid expiry month.");
+                } else {
+                    const minDate = new Date(2026, 5, 1); // June 2026 (Month is 0-indexed in JS)
+                    const inputDate = new Date(year, month - 1, 1);
+                    
+                    if (inputDate < minDate) {
+                        errors.push("Expiry date cannot be earlier than June 2026.");
+                    }
+                }
+            }
+            
+            if (errors.length > 0) {
+                errorDiv.innerHTML = errors.map(err => `<div><i class="bi bi-exclamation-triangle me-1"></i>${err}</div>`).join('');
+                errorDiv.classList.remove('d-none');
+            } else {
+                // Success - Submit to backend
+                this.submit();
+            }
+        });
+    </script>
+}

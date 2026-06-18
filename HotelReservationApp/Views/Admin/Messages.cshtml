@@ -1,0 +1,290 @@
+@model IEnumerable<HotelReservationApp.Models.ContactMessage>
+@{
+    ViewData["Title"] = "Customer Messages";
+    Layout = "_AdminLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold"><i class="bi bi-envelope me-2"></i>Customer Messages</h2>
+</div>
+
+<div class="glass-card p-4">
+    <div id="alertContainer"></div>
+    
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Subject</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var msg in Model)
+                {
+                    <tr id="row-@msg.Id">
+                        <td>@msg.CreatedAt.ToString("dd MMM yyyy HH:mm")</td>
+                        <td>@(string.IsNullOrEmpty(msg.Name) ? "N/A" : msg.Name)</td>
+                        <td><a href="mailto:@msg.Email" class="text-accent text-decoration-none">@(string.IsNullOrEmpty(msg.Email) ? "N/A" : msg.Email)</a></td>
+                        <td>@(string.IsNullOrEmpty(msg.Subject) ? "N/A" : msg.Subject)</td>
+                        <td id="status-badge-@msg.Id">
+                            @if (msg.Status == "New") { <span class="badge bg-danger">New</span> }
+                            else if (msg.Status == "Reviewed") { <span class="badge bg-warning text-dark">Reviewed</span> }
+                            else { <span class="badge bg-success">Resolved</span> }
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-light" 
+                                onclick="openMessageModal(@msg.Id, '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(msg.Name ?? "N/A"))', '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(msg.Email ?? "N/A"))', '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(msg.Subject ?? "N/A"))', '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(msg.Message ?? "N/A"))', '@msg.Status', '@msg.CreatedAt.ToString("dd MMM yyyy HH:mm")', '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(msg.AdminReply ?? ""))', '@(msg.RepliedAt.HasValue ? msg.RepliedAt.Value.ToString("dd MMM yyyy HH:mm") : "")')">
+                                View / Reply
+                            </button>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">No messages found.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Global Message Modal -->
+<div class="modal fade text-dark" id="globalMsgModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Message Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p><strong>Name:</strong> <span id="modalName"></span></p>
+                        <p><strong>Email:</strong> <span id="modalEmail"></span></p>
+                        <p><strong>Sent Date:</strong> <span id="modalDate"></span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Message Type:</strong> N/A</p>
+                        <p><strong>Status:</strong> <span id="modalStatusText"></span></p>
+                    </div>
+                </div>
+                
+                <p><strong>Subject:</strong> <span id="modalSubject"></span></p>
+                <p><strong>Message:</strong></p>
+                <div class="p-3 bg-light rounded mb-3" id="modalMessageText" style="white-space: pre-wrap; max-height: 200px; overflow-y: auto;">
+                </div>
+                
+                <div id="adminReplyContainer" class="d-none">
+                    <hr />
+                    <h6 class="fw-bold text-primary"><i class="bi bi-reply-fill me-1"></i>Previous Admin Reply (<span id="modalRepliedAt"></span>)</h6>
+                    <div class="p-3 rounded mb-3" id="modalAdminReplyText" style="white-space: pre-wrap; background-color: #e9ecef; border-left: 4px solid #0d6efd;">
+                    </div>
+                </div>
+                
+                <hr />
+                
+                <div class="mb-3 d-flex align-items-center">
+                    <label class="form-label fw-bold me-3 mb-0">Update Status:</label>
+                    <select id="statusSelect" class="form-select me-2" style="width: auto;">
+                        <option value="New">New</option>
+                        <option value="Reviewed">Reviewed</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                    <button type="button" class="btn btn-sm btn-primary" id="btnUpdateStatus" onclick="updateStatus()">Update</button>
+                </div>
+
+                <hr />
+
+                <div id="replyErrorAlert" class="alert alert-danger d-none"></div>
+                <div id="replySuccessAlert" class="alert alert-success d-none"></div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Send Reply (Email will be sent to <span id="modalReplyEmail"></span>)</label>
+                    <textarea id="replyText" class="form-control" rows="4" placeholder="Write your reply here..."></textarea>
+                    <div class="invalid-feedback">Reply message cannot be empty.</div>
+                </div>
+                <button type="button" class="btn btn-success" id="btnSendReply" onclick="sendReply()">
+                    <i class="bi bi-send me-1"></i> <span id="btnSendReplyText">Send Reply</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Move the modal to the body to prevent z-index/backdrop issues caused by parent containers
+        document.body.appendChild(document.getElementById('globalMsgModal'));
+
+        let currentMessageId = null;
+
+        function showAlert(type, message) {
+            const alertHtml = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    <i class="bi bi-${type === 'success' ? 'check' : 'exclamation'}-circle me-2"></i>${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+            document.getElementById('alertContainer').innerHTML = alertHtml;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openMessageModal(id, name, email, subject, message, status, date, adminReply, repliedAt) {
+            currentMessageId = id;
+            
+            document.getElementById('modalTitle').innerText = `Message from ${name}`;
+            document.getElementById('modalName').innerText = name;
+            document.getElementById('modalEmail').innerText = email;
+            document.getElementById('modalReplyEmail').innerText = email;
+            document.getElementById('modalDate').innerText = date;
+            document.getElementById('modalSubject').innerText = subject;
+            document.getElementById('modalMessageText').innerText = message;
+            document.getElementById('statusSelect').value = status;
+            document.getElementById('modalStatusText').innerText = status;
+            
+            if (adminReply && adminReply.trim() !== '') {
+                document.getElementById('adminReplyContainer').classList.remove('d-none');
+                document.getElementById('modalAdminReplyText').innerText = adminReply;
+                document.getElementById('modalRepliedAt').innerText = repliedAt;
+            } else {
+                document.getElementById('adminReplyContainer').classList.add('d-none');
+                document.getElementById('modalAdminReplyText').innerText = '';
+                document.getElementById('modalRepliedAt').innerText = '';
+            }
+            
+            document.getElementById('replyText').value = '';
+            document.getElementById('replyText').classList.remove('is-invalid');
+            document.getElementById('replyErrorAlert').classList.add('d-none');
+            document.getElementById('replySuccessAlert').classList.add('d-none');
+
+            var modal = new bootstrap.Modal(document.getElementById('globalMsgModal'));
+            modal.show();
+        }
+
+        function updateBadge(id, status) {
+            let badgeHtml = '';
+            if (status === 'New') {
+                badgeHtml = '<span class="badge bg-danger">New</span>';
+            } else if (status === 'Reviewed') {
+                badgeHtml = '<span class="badge bg-warning text-dark">Reviewed</span>';
+            } else {
+                badgeHtml = '<span class="badge bg-success">Resolved</span>';
+            }
+            document.getElementById(`status-badge-${id}`).innerHTML = badgeHtml;
+        }
+
+        async function updateStatus() {
+            if (!currentMessageId) return;
+            
+            const btn = document.getElementById('btnUpdateStatus');
+            const status = document.getElementById('statusSelect').value;
+            
+            btn.disabled = true;
+            btn.innerText = "Updating...";
+
+            try {
+                const response = await fetch(`/api/admin/messages/${currentMessageId}/status`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: status })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('modalStatusText').innerText = data.status;
+                    updateBadge(currentMessageId, data.status);
+                    showAlert('success', 'Message status updated successfully.');
+                    
+                    const modalEl = document.getElementById('globalMsgModal');
+                    const modal = bootstrap.Modal.getInstance(modalEl);
+                    modal.hide();
+                } else {
+                    const data = await response.json();
+                    alert(data.message || "An error occurred.");
+                }
+            } catch (error) {
+                console.error("Status update error:", error);
+                alert("Failed to update status. Please try again.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Update";
+            }
+        }
+
+        async function sendReply() {
+            if (!currentMessageId) return;
+
+            const replyTextEl = document.getElementById('replyText');
+            const replyMessage = replyTextEl.value.trim();
+            const btn = document.getElementById('btnSendReply');
+            const btnText = document.getElementById('btnSendReplyText');
+            const errorAlert = document.getElementById('replyErrorAlert');
+            const successAlert = document.getElementById('replySuccessAlert');
+
+            errorAlert.classList.add('d-none');
+            successAlert.classList.add('d-none');
+            replyTextEl.classList.remove('is-invalid');
+
+            if (!replyMessage) {
+                replyTextEl.classList.add('is-invalid');
+                return;
+            }
+
+            btn.disabled = true;
+            btnText.innerText = "Sending...";
+
+            try {
+                const response = await fetch(`/api/admin/messages/${currentMessageId}/reply`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ replyMessage: replyMessage })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    replyTextEl.value = '';
+                    successAlert.innerText = data.message;
+                    successAlert.classList.remove('d-none');
+                    
+                    document.getElementById('statusSelect').value = data.status;
+                    document.getElementById('modalStatusText').innerText = data.status;
+                    updateBadge(currentMessageId, data.status);
+                    
+                    showAlert('success', 'Reply has been sent successfully.');
+                    
+                    setTimeout(() => {
+                        const modalEl = document.getElementById('globalMsgModal');
+                        const modal = bootstrap.Modal.getInstance(modalEl);
+                        modal.hide();
+                    }, 2000);
+                } else {
+                    const data = await response.json();
+                    errorAlert.innerText = data.message || "Failed to send reply. Please try again.";
+                    errorAlert.classList.remove('d-none');
+                }
+            } catch (error) {
+                console.error("Reply sending error:", error);
+                errorAlert.innerText = "Failed to send reply. Please check your internet connection and try again.";
+                errorAlert.classList.remove('d-none');
+            } finally {
+                btn.disabled = false;
+                btnText.innerText = "Send Reply";
+            }
+        }
+    </script>
+}

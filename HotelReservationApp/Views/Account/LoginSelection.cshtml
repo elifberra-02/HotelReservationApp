@@ -1,0 +1,62 @@
+@{
+    ViewData["Title"] = "Login";
+    Layout = "_Layout";
+}
+
+<div class="container py-5 mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 text-center mb-5">
+            <h1 class="display-4 fw-bold text-gradient">Welcome to StayGo</h1>
+            <p class="lead text-muted">Choose how you want to continue.</p>
+        </div>
+    </div>
+    
+    <div class="row g-4 justify-content-center">
+        <!-- User Login Card -->
+        <div class="col-md-5">
+            <div class="glass-card text-center p-5 h-100 hover-lift">
+                <div class="mb-4">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-accent text-white rounded-circle" style="width: 80px; height: 80px; font-size: 2rem;">
+                        <i class="bi bi-person"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold mb-3">User Login</h3>
+                <p class="text-muted mb-4">Book hotels, manage your reservations, and share your experience.</p>
+                <a href="/login/user" class="btn btn-gradient rounded-pill px-5 py-2 fw-bold w-100">
+                    Continue as User <i class="bi bi-arrow-right ms-2"></i>
+                </a>
+            </div>
+        </div>
+        
+        <!-- Admin Login Card -->
+        <div class="col-md-5">
+            <div class="glass-card text-center p-5 h-100 hover-lift">
+                <div class="mb-4">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-dark text-white rounded-circle border border-secondary" style="width: 80px; height: 80px; font-size: 2rem;">
+                        <i class="bi bi-shield-lock text-accent"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold mb-3">Admin Login</h3>
+                <p class="text-muted mb-4">Manage hotels, reservations, pricing, and customer messages.</p>
+                <a href="/login/admin" class="btn btn-outline-custom rounded-pill px-5 py-2 fw-bold w-100">
+                    Continue as Admin <i class="bi bi-shield-check ms-2"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="text-center mt-5">
+        <p class="text-muted">Don't have an account? <a href="/Account/Register" class="text-accent text-decoration-none fw-bold">Register as User</a></p>
+    </div>
+</div>
+
+<style>
+    .hover-lift {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .hover-lift:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+        border-color: var(--accent);
+    }
+</style>

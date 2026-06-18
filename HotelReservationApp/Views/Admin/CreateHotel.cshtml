@@ -1,0 +1,77 @@
+@model HotelReservationApp.Models.Hotel
+@{
+    ViewData["Title"] = "Add New Hotel";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<h2 class="fw-bold mb-4"><i class="bi bi-plus-circle me-2 text-accent"></i>Add New Hotel</h2>
+
+<div class="glass-card p-4" style="max-width:800px;">
+    <form asp-action="CreateHotel" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="HotelName" class="form-label small fw-bold"></label>
+                <input asp-for="HotelName" class="form-control glass-input" placeholder="Enter hotel name" />
+                <span asp-validation-for="HotelName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="City" class="form-label small fw-bold"></label>
+                <input asp-for="City" class="form-control glass-input" placeholder="City" />
+                <span asp-validation-for="City" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Address" class="form-label small fw-bold"></label>
+                <input asp-for="Address" class="form-control glass-input" placeholder="Full address" />
+                <span asp-validation-for="Address" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label small fw-bold"></label>
+                <textarea asp-for="Description" class="form-control glass-input" rows="3" placeholder="Hotel description"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="DailyPrice" class="form-label small fw-bold"></label>
+                <input asp-for="DailyPrice" type="number" step="0.01" class="form-control glass-input" />
+                <span asp-validation-for="DailyPrice" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Rating" class="form-label small fw-bold"></label>
+                <input asp-for="Rating" type="number" step="0.1" min="0" max="5" class="form-control glass-input" />
+                <span asp-validation-for="Rating" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="RoomType" class="form-label small fw-bold"></label>
+                <select asp-for="RoomType" class="form-select glass-input">
+                    <option value="">Select</option>
+                    <option value="Standard">Standard</option>
+                    <option value="Single">Single</option>
+                    <option value="Double">Double</option>
+                    <option value="Suite">Suite</option>
+                    <option value="Deluxe">Deluxe</option>
+                </select>
+                <span asp-validation-for="RoomType" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Amenities" class="form-label small fw-bold"></label>
+                <input asp-for="Amenities" class="form-control glass-input" placeholder="WiFi,Spa,Restaurant,Pool (comma separated)" />
+            </div>
+            <div class="col-12">
+                <label asp-for="ImageUrl" class="form-label small fw-bold"></label>
+                <input asp-for="ImageUrl" class="form-control glass-input" placeholder="https://..." />
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input asp-for="Availability" class="form-check-input" type="checkbox" checked />
+                    <label asp-for="Availability" class="form-check-label">Available</label>
+                </div>
+            </div>
+        </div>
+        <div class="mt-4">
+            <button type="submit" class="btn btn-gradient rounded-pill px-5 me-2"><i class="bi bi-check-lg me-2"></i>Save</button>
+            <a asp-action="Hotels" class="btn btn-outline-custom rounded-pill px-4">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
